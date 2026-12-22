@@ -1,3 +1,4 @@
+
 name: OrangeFox Lake Build
 
 on:
@@ -6,6 +7,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-22.04
+
     steps:
       - name: Checkout builder
         uses: actions/checkout@v4
@@ -30,18 +32,17 @@ jobs:
         run: |
           mkdir -p "$GITHUB_WORKSPACE/OrangeFox"
           cd "$GITHUB_WORKSPACE/OrangeFox"
-          git clone https://gitlab.com/OrangeFox/sync.git -b master
-          cd sync
-          ./orangefox_sync.sh --branch 12.1 --path "$GITHUB_WORKSPACE/OrangeFox/fox_12.1"
+          repo init -u https://gitlab.com/OrangeFox/Manifest.git -b fox_12.1
+          repo sync -c --force-sync -j2
 
       - name: Clone Lake device tree
         run: |
-          cd "$GITHUB_WORKSPACE/OrangeFox/fox_12.1"
+          cd "$GITHUB_WORKSPACE/OrangeFox"
           git clone https://github.com/FikLake/android_device_xiaomi_lake.git -b twrp-12.1 device/xiaomi/lake
 
       - name: Build OrangeFox
         run: |
-          cd "$GITHUB_WORKSPACE/OrangeFox/fox_12.1"
+          cd "$GITHUB_WORKSPACE/OrangeFox"
           source build/envsetup.sh
           export ALLOW_MISSING_DEPENDENCIES=true
           export OF_MAINTAINER=FikLake
@@ -53,6 +54,6 @@ jobs:
         with:
           name: OrangeFox-Lake-FikLake
           path: |
-            OrangeFox/fox_12.1/out/target/product/lake/vendor_boot.img
-            OrangeFox/fox_12.1/out/target/product/lake/OrangeFox*.zip
+            OrangeFox/out/target/product/lake/vendor_boot.img
+            OrangeFox/out/target/product/lake/OrangeFox*.zip
           if-no-files-found: error
