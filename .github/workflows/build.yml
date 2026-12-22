@@ -1,0 +1,58 @@
+name: OrangeFox Lake Build
+
+on:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-22.04
+    steps:
+      - name: Checkout builder
+        uses: actions/checkout@v4
+
+      - name: Free disk space
+        uses: rokibhasansagar/slimhub_actions@main
+
+      - name: Setup swap
+        uses: pierotofy/set-swap-space@master
+        with:
+          swap-size-gb: 12
+
+      - name: Setup build environment
+        run: |
+          sudo apt update
+          sudo apt install aria2 -y
+          git clone https://gitlab.com/OrangeFox/misc/scripts.git -b master
+          cd scripts
+          sudo bash setup/android_build_env.sh
+
+      - name: Sync OrangeFox source
+        run: |
+          mkdir -p "$GITHUB_WORKSPACE/OrangeFox"
+          cd "$GITHUB_WORKSPACE/OrangeFox"
+          git clone https://gitlab.com/OrangeFox/sync.git -b master
+          cd sync
+          ./orangefox_sync.sh --branch 12.1 --path "$GITHUB_WORKSPACE/OrangeFox/fox_12.1"
+
+      - name: Clone Lake device tree
+        run: |
+          cd "$GITHUB_WORKSPACE/OrangeFox/fox_12.1"
+          git clone https://github.com/FikLake/android_device_xiaomi_lake.git -b twrp-12.1 device/xiaomi/lake
+
+      - name: Build OrangeFox
+        run: |
+          cd "$GITHUB_WORKSPACE/OrangeFox/fox_12.1"
+          source build/envsetup.sh
+          export ALLOW_MISSING_DEPENDENCIES=true
+          export OF_MAINTAINER=FikLake
+          lunch twrp_lake-eng
+          mka adbd vendorbootimage
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: OrangeFox-Lake-FikLake
+          path: |
+            OrangeFox/fox_12.1/out/target/product/lake/vendor_boot.img
+            OrangeFox/fox_12.1/out/target/product/lake/OrangeFox*.zip
+          if-no-files-found: error
